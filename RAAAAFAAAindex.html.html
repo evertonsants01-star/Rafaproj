@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treino 13 Semanas – Rafaella Ferreira</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif }
+    .card { box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+    .sticky-cta { position: sticky; bottom: 0; backdrop-filter: blur(8px) }
+    .checkbox:checked + label { text-decoration: line-through; opacity: .75 }
+    .day-complete { background: linear-gradient(135deg,#22c55e22,#22c55e11); border-color: #22c55e }
+    .week-complete { outline: 3px solid #22c55e }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
+  <header class="p-4 md:p-8 bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600 text-white">
+    <div class="max-w-5xl mx-auto flex flex-col gap-4">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+        <div>
+          <h1 class="text-2xl md:text-4xl font-extrabold">Olá, <span id="alunoNome">Rafaella Ferreira</span> 👋</h1>
+          <p class="text-lg md:text-xl font-semibold opacity-90"><span id="saudacao"></span> – <span id="dataHoje"></span></p>
+        </div>
+        <div class="text-right">
+          <p class="text-sm md:text-base opacity-90">Semana atual: <span id="semanaAtual" class="font-bold"></span> / 13</p>
+          <p class="text-sm md:text-base opacity-90">Progresso geral: <span id="progressoGeral" class="font-bold"></span></p>
+        </div>
+      </div>
+      <blockquote class="text-base md:text-lg bg-white/15 p-4 md:p-5 rounded-2xl border border-white/30 max-w-3xl card">
+        <span id="fraseDia" class="italic"></span>
+      </blockquote>
+      <div class="flex flex-wrap gap-2 text-xs md:text-sm">
+        <span class="px-3 py-1 rounded-full bg-white/20 border border-white/30">Programa: 13 semanas</span>
+        <span class="px-3 py-1 rounded-full bg-white/20 border border-white/30">Dias: Segunda a Sábado</span>
+        <span class="px-3 py-1 rounded-full bg-white/20 border border-white/30">Foco: Secar & Definir</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-4 md:p-8">
+    <!-- Filtros e navegação -->
+    <div class="mb-6 flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+      <div class="flex items-center gap-2 flex-wrap">
+        <label class="text-sm">Ir para semana:</label>
+        <select id="gotoSemana" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"></select>
+        <button id="voltarHoje" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm hover:opacity-90">Semana atual</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="expandirTudo" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">Expandir tudo</button>
+        <button id="recolherTudo" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">Recolher tudo</button>
+        <button id="resetarProgresso" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-sm hover:bg-rose-700">Zerar progresso</button>
+      </div>
+    </div>
+
+    <section id="semanas" class="grid gap-6"></section>
+
+    <div id="mensagemFinal" class="hidden mt-10 p-6 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-900 dark:text-emerald-100 border border-emerald-300 dark:border-emerald-800 card">
+      <h2 class="text-2xl font-extrabold mb-2">🎉 Parabéns, Rafaella!</h2>
+      <p class="opacity-90">Você concluiu as 13 semanas do seu programa. Continue se cuidando e, se quiser, reinicie com metas novas ou entre em contato com seu coach para a próxima fase! 💪</p>
+    </div>
+  </main>
+
+  <footer class="sticky-cta bg-white/70 dark:bg-slate-900/60 p-4 border-t border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div class="text-sm opacity-80">Marque cada exercício como concluído para avançar no dia. Seu progresso é salvo automaticamente neste dispositivo.</div>
+      <button id="voltarTopo" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">Topo</button>
+    </div>
+  </footer>
+
+  <script>
+    // ========================
+    // Utilidades de Data/Hora
+    // ========================
+    const nome = 'Rafaella Ferreira';
+    const saudacaoEl = document.getElementById('saudacao');
+    const dataHojeEl = document.getElementById('dataHoje');
+    const alunoNomeEl = document.getElementById('alunoNome');
+    alunoNomeEl.textContent = nome;
+
+    function formatarDataBR(d) {
+      const dias = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+      const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+      return `${dias[d.getDay()]}, ${String(d.getDate()).padStart(2,'0')} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+    }
+
+    function saudacaoPorHorario(h) {
+      if (h < 12) return 'Bom dia';
+      if (h < 18) return 'Boa tarde';
+      return 'Boa noite';
+    }
+
+    const agora = new Date();
+    saudacaoEl.textContent = saudacaoPorHorario(agora.getHours());
+    dataHojeEl.textContent = formatarDataBR(agora);
+
+    // ========================
+    // Frases motivacionais
+    // ========================
+    const frases = [
+      'Disciplina é a ponte entre metas e conquistas.',
+      'Pequenos passos todos os dias geram grandes resultados.',
+      'Você é mais forte do que pensa. Prove para si mesma hoje.',
+      'Constância vence intensidade desorganizada.',
+      'Seja a sua própria motivação. O restante acompanha.',
+      'Treinar é um presente para o seu futuro.',
+      'O corpo conquista o que a mente acredita.',
+      'A melhor hora é agora. Vai!'
+    ];
+    document.getElementById('fraseDia').textContent = frases[agora.getDay() % frases.length];
+
+    // ========================
+    // Plano de 13 semanas
+    // ========================
+    // Fase 1 (Semanas 1–4), Fase 2 (5–8), Fase 3 (9–13)
+
+    function planoDaSemana(semana) {
+      let fase = 1;
+      if (semana >= 5 && semana <= 8) fase = 2;
+      if (semana >= 9) fase = 3;
+
+      const base = {
+        1: {
+          seg: { titulo: 'Pernas A – Quadríceps + Glúteo', ex: [
+              'Agachamento livre – 3x10–12',
+              'Leg press 45° – 3x12–15',
+              'Afundo búlgaro – 3x10 cada perna',
+              'Cadeira extensora – 3x12–15',
+              'Cadeira abdutora – 3x15–20'
+            ], cardio: ['Bike 20 min moderado', 'Esteira HIIT 10 min (1 min forte / 1 min leve)'] },
+          ter: { titulo: 'Costas + Bíceps', ex: [
+              'Puxada frente pegada aberta – 3x12',
+              'Remada baixa no cabo – 3x12',
+              'Puxada triangulo – 3x12',
+              'Rosca direta – 3x12',
+              'Rosca alternada – 3x12'
+            ], cardio: ['Bike 15 min moderado', 'Esteira 15 min trote leve'] },
+          qua: { titulo: 'Core + Cardio', ex: [
+              'Abdominal infra no banco – 3x15',
+              'Prancha lateral – 3x30s por lado',
+              'Abdominal oblíquo com halter – 3x20',
+              'Ab wheel (rodinha) – 3x10–12'
+            ], cardio: ['Bike 15 min moderado', 'Esteira 30–40 min contínuo leve–moderado'] },
+          qui: { titulo: 'Pernas B – Posterior + Glúteo', ex: [
+              'Stiff (terra romeno) – 3x12',
+              'Mesa flexora – 3x12',
+              'Cadeira flexora – 3x12–15',
+              'Elevação pélvica (hip thrust) – 3x12–15',
+              'Glúteo no cabo – 3x15 cada perna'
+            ], cardio: ['Bike HIIT 15 min (30s forte / 30s leve)', 'Esteira 20 min moderado'] },
+          sex: { titulo: 'Ombro + Peito + Abdômen', ex: [
+              'Desenvolvimento militar – 3x10–12',
+              'Elevação lateral – 3x12–15',
+              'Supino reto – 3x10–12',
+              'Crucifixo reto – 3x12',
+              'Abdominal supra com peso – 3x15',
+              'Prancha frontal – 3x40s'
+            ], cardio: ['Bike 10 min leve', 'Esteira 25 min moderado'] },
+          sab: { titulo: 'Cardio + Core (Foco queima)', ex: [
+              'Abdominal infra – 3x15',
+              'Prancha com abertura de pernas – 3x30s',
+              'Abdominal oblíquo – 3x20 por lado',
+              'Abdominal supra – 3x15'
+            ], cardio: ['Esteira HIIT 20 min (1 min forte / 1 min leve)', 'Bike 20 min contínuo moderado'] },
+          dom: { titulo: 'Descanso / alongamento', ex: [
+              'Alongamento leve de corpo inteiro 10–15 min',
+              'Caminhada leve opcional 20 min'
+            ], cardio: [] }
+        },
+        2: {
+          seg: { titulo: 'Pernas A – Quadríceps + Glúteo (Intenso)', ex: [
+              'Agachamento livre – 4x8–12',
+              'Leg press 45° – 4x10–12',
+              'Afundo búlgaro – 4x8–10 por perna',
+              'Cadeira extensora – 4x10–12',
+              'Cadeira abdutora – 4x15–20'
+            ], cardio: ['Esteira HIIT 15 min (1 min forte / 1 min leve)', 'Bike 15 min moderado'] },
+          ter: { titulo: 'Costas + Bíceps (Intenso)', ex: [
+              'Puxada frente pegada aberta – 4x10–12',
+              'Remada baixa no cabo – 4x10–12',
+              'Remada unilateral – 3x10 por lado',
+              'Rosca direta – 4x10–12',
+              'Rosca martelo – 3x12'
+            ], cardio: ['Bike 25–30 min moderado'] },
+          qua: { titulo: 'Core + Cardio prolongado', ex: [
+              'Infra no banco – 4x15',
+              'Prancha lateral – 4x35s por lado',
+              'Abdominal oblíquo – 4x20',
+              'Ab wheel – 3x12'
+            ], cardio: ['Esteira 40 min contínuo (zona 65–75% FCmáx)'] },
+          qui: { titulo: 'Pernas B – Posterior + Glúteo (Intenso)', ex: [
+              'Stiff (terra romeno) – 4x8–12',
+              'Mesa flexora – 4x10–12',
+              'Cadeira flexora – 3x12–15',
+              'Hip thrust – 4x10–12',
+              'Glúteo no cabo – 3x15 por perna'
+            ], cardio: ['Bike HIIT 20 min (30s forte / 30s leve)'] },
+          sex: { titulo: 'Ombro + Peito + Abdômen (Intenso)', ex: [
+              'Desenvolvimento militar – 4x8–12',
+              'Elevação lateral – 4x12–15',
+              'Supino inclinado – 4x8–12',
+              'Crucifixo reto – 3x12',
+              'Supra com peso – 3x15',
+              'Prancha frontal – 3x50s'
+            ], cardio: ['Esteira 30 min moderado'] },
+          sab: { titulo: 'Cardio total + Core', ex: [
+              'Circuito core (3 voltas): infra 15 / oblíquo 20 por lado / prancha 40s',
+              'Alongamento 10 min'
+            ], cardio: ['Esteira 30 min', 'Bike 20 min'] },
+          dom: { titulo: 'Descanso / alongamento', ex: [
+              'Mobilidade de quadril e ombros 10–15 min',
+              'Caminhada leve 20 min (opcional)'
+            ], cardio: [] }
+        },
+        3: {
+          seg: { titulo: 'Pernas A – Quadríceps + Glúteo (Alta Intensidade)', ex: [
+              'Agachamento livre – 4x8–10',
+              'Leg press 45° – 4x10–12',
+              'Búlgaro – 4x8–10 por perna',
+              'Extensora (drop set na última) – 4x10–12',
+              'Abdutora – 4x15–20'
+            ], cardio: ['HIIT Esteira 20 min (30s sprint / 90s leve)'] },
+          ter: { titulo: 'Costas + Bíceps + Core', ex: [
+              'Puxada aberta – 4x8–12',
+              'Remada curvada halter/barra – 4x8–12',
+              'Remada baixa – 3x12',
+              'Rosca direta – 4x10–12',
+              'Rosca alternada – 3x12',
+              'Prancha – 3x60s'
+            ], cardio: ['Bike HIIT 20 min (1 min forte / 1 min leve)'] },
+          qua: { titulo: 'Full Body + Cardio Misto', ex: [
+              'Circuito pesado (4 voltas): agachamento com halteres 15 / flexão 12 / remada baixa 12 / elevação lateral 12',
+              'Ab wheel – 3x12'
+            ], cardio: ['Bike 20 min', 'Escada 20 min', 'Caminhada inclinada 15 min'] },
+          qui: { titulo: 'Pernas B – Posterior + Glúteo (Alta Intensidade)', ex: [
+              'Stiff – 4x8–10',
+              'Mesa flexora – 4x10–12',
+              'Cadeira flexora – 4x12–15',
+              'Hip thrust – 4x8–12',
+              'Glúteo no cabo – 4x15 por perna'
+            ], cardio: ['HIIT funcional 4 voltas: corda 1min / polichinelo 30s / burpee 10 reps'] },
+          sex: { titulo: 'Ombro + Peito + Abdômen (Alta Intensidade)', ex: [
+              'Desenvolvimento militar – 4x8–10',
+              'Elevação lateral – 4x12–15',
+              'Supino reto – 4x8–12',
+              'Crucifixo inclinado – 3x12',
+              'Supra com carga – 3x15',
+              'Prancha com toque no ombro – 3x40s'
+            ], cardio: ['Corrida/Caminhada 60 min (alternando ritmos)'] },
+          sab: { titulo: 'Full Body + Bike Intensa', ex: [
+              'Circuito (4 voltas): agachamento 15 / passada 10 por perna / puxada 12 / tríceps corda 12 / prancha 40s'
+            ], cardio: ['Bike intensa 40 min'] },
+          dom: { titulo: 'Descanso / alongamento', ex: [
+              'Alongamento global 15 min'
+            ], cardio: [] }
+        }
+      };
+
+      const plano = fase === 1 ? base[1] : (fase === 2 ? base[2] : base[3]);
+
+      // Ajustes dinâmicos leves por semana dentro da fase (progressão pequena)
+      function ajustarCardio(texto, incrementoMin=0) {
+        // Incremento de 0–10% conforme a semana avança dentro da fase
+        let add = incrementoMin ? ` (+${incrementoMin} min)` : '';
+        return texto.replace(/(\d+)(?=\s*min)/, (m)=> String(parseInt(m) + incrementoMin));
+      }
+
+      const inc = (semana % 4); // 1..3 de incremento leve, 0 no último
+      const incremento = inc === 0 ? 0 : inc * 2; // 2,4,6 min
+
+      // Clonar objeto e ajustar minutos do cardio
+      const dias = ['seg','ter','qua','qui','sex','sab','dom'];
+      const copia = JSON.parse(JSON.stringify(plano));
+      dias.forEach(d => {
+        if (!copia[d].cardio) return;
+        copia[d].cardio = copia[d].cardio.map(c => /min/.test(c) ? ajustarCardio(c, incremento) : c);
+      });
+
+      return copia;
+    }
+
+    // ========================
+    // Renderização das semanas
+    // ========================
+    const semanasEl = document.getElementById('semanas');
+    const gotoSemana = document.getElementById('gotoSemana');
+    const semanaAtualEl = document.getElementById('semanaAtual');
+    const progressoGeralEl = document.getElementById('progressoGeral');
+
+    // Semana atual estimada a partir do início (padrão: hoje = semana 1). Você pode definir uma data de início fixa.
+    const DATA_INICIO = new Date(); // customize: nova Date('2025-09-01')
+    const diffSemanas = Math.min(12, Math.floor((new Date() - DATA_INICIO) / (1000*60*60*24*7)));
+    let semanaAtual = diffSemanas + 1; // 1..13
+
+    // Popular seletor de semanas
+    for (let s=1; s<=13; s++) {
+      const opt = document.createElement('option');
+      opt.value = s; opt.textContent = `Semana ${s}`; if (s===semanaAtual) opt.selected = true; 
+      gotoSemana.appendChild(opt);
+    }
+
+    function keyEx(semana, dia, idx) { return `rf_sem${semana}_${dia}_ex${idx}`; }
+    function keyDia(semana, dia) { return `rf_sem${semana}_${dia}_done`; }
+
+    function calcProgressoGeral() {
+      let total = 0, done = 0;
+      for (let s=1; s<=13; s++) {
+        const plano = planoDaSemana(s);
+        for (const dia of ['seg','ter','qua','qui','sex','sab']) {
+          const exCount = plano[dia].ex.length + (plano[dia].cardio?.length || 0);
+          total += exCount;
+          for (let i=0;i<exCount;i++) {
+            const v = localStorage.getItem(keyEx(s,dia,i));
+            if (v==='1') done++;
+          }
+        }
+      }
+      const pct = total ? Math.round((done/total)*100) : 0;
+      progressoGeralEl.textContent = `${pct}%`;
+      if (pct===100) document.getElementById('mensagemFinal').classList.remove('hidden');
+    }
+
+    function render() {
+      semanasEl.innerHTML = '';
+      semanaAtualEl.textContent = semanaAtual;
+      for (let s=1; s<=13; s++) {
+        const plano = planoDaSemana(s);
+        const weekCard = document.createElement('div');
+        weekCard.className = `card rounded-2xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 overflow-hidden ${semanaConcluida(s)?'week-complete':''}`;
+
+        const header = document.createElement('div');
+        header.className = 'p-4 md:p-5 flex items-center justify-between bg-slate-100/70 dark:bg-slate-800/50';
+        header.innerHTML = `<h2 class="text-lg md:text-xl font-extrabold">Semana ${s} <span class="text-sm font-semibold opacity-70">(${s<=4?'Fase 1':(s<=8?'Fase 2':'Fase 3')})</span></h2>`;
+        weekCard.appendChild(header);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-4 p-4 md:p-6';
+
+        const nomesDias = {seg:'Segunda',ter:'Terça',qua:'Quarta',qui:'Quinta',sex:'Sexta',sab:'Sábado',dom:'Domingo (descanso)'};
+
+        for (const diaKey of ['seg','ter','qua','qui','sex','sab','dom']) {
+          const dia = plano[diaKey];
+          const card = document.createElement('div');
+          card.className = `rounded-2xl border p-4 md:p-5 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 ${diaConcluido(s,diaKey)?'day-complete':''}`;
+
+          const titulo = document.createElement('div');
+          titulo.className = 'flex items-start justify-between gap-3';
+          titulo.innerHTML = `<div><h3 class="text-base md:text-lg font-bold">${nomesDias[diaKey]}</h3><p class="text-sm opacity-80">${dia.titulo}</p></div>`;
+
+          const btnExpand = document.createElement('button');
+          btnExpand.className = 'px-3 py-1 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800';
+          btnExpand.textContent = 'Abrir';
+
+          const headerRow = document.createElement('div');
+          headerRow.className = 'flex items-center justify-between mb-3';
+          headerRow.appendChild(titulo);
+          headerRow.appendChild(btnExpand);
+          card.appendChild(headerRow);
+
+          const conteudo = document.createElement('div');
+          conteudo.className = 'hidden flex flex-col gap-3';
+
+          // Exercícios
+          const exList = document.createElement('div');
+          exList.innerHTML = '<p class="text-sm font-semibold mb-1">Musculação</p>';
+          dia.ex.forEach((e,i)=>{
+            const id = keyEx(s,diaKey,i);
+            const linha = document.createElement('div');
+            linha.className = 'flex items-start gap-3';
+            const cb = document.createElement('input');
+            cb.type='checkbox'; cb.className='checkbox mt-1'; cb.id = id; cb.checked = localStorage.getItem(id)==='1';
+            const label = document.createElement('label');
+            label.setAttribute('for', id);
+            label.className = 'text-sm cursor-pointer flex-1';
+            label.textContent = e;
+            cb.addEventListener('change', ()=>{ localStorage.setItem(id, cb.checked?'1':'0'); autoAvancar(cb,conteudo); atualizarDiaSemanaEstado(s,diaKey,card,weekCard); calcProgressoGeral();});
+            linha.appendChild(cb); linha.appendChild(label); exList.appendChild(linha);
+          });
+          conteudo.appendChild(exList);
+
+          // Cardio
+          if (dia.cardio && dia.cardio.length) {
+            const cList = document.createElement('div');
+            cList.innerHTML = '<p class="text-sm font-semibold mb-1">Cardio</p>';
+            const baseIdx = dia.ex.length;
+            dia.cardio.forEach((c,i)=>{
+              const id = keyEx(s,diaKey, baseIdx + i);
+              const linha = document.createElement('div');
+              linha.className = 'flex items-start gap-3';
+              const cb = document.createElement('input');
+              cb.type='checkbox'; cb.className='checkbox mt-1'; cb.id = id; cb.checked = localStorage.getItem(id)==='1';
+              const label = document.createElement('label');
+              label.setAttribute('for', id);
+              label.className = 'text-sm cursor-pointer flex-1';
+              label.textContent = c;
+              cb.addEventListener('change', ()=>{ localStorage.setItem(id, cb.checked?'1':'0'); autoAvancar(cb,conteudo); atualizarDiaSemanaEstado(s,diaKey,card,weekCard); calcProgressoGeral();});
+              linha.appendChild(cb); linha.appendChild(label); cList.appendChild(linha);
+            });
+            conteudo.appendChild(cList);
+          }
+
+          // Botão concluir dia
+          const btnDia = document.createElement('button');
+          btnDia.className = 'mt-2 px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm hover:bg-emerald-700';
+          btnDia.textContent = 'Marcar dia concluído';
+          btnDia.addEventListener('click', ()=>{
+            const total = dia.ex.length + (dia.cardio?.length||0);
+            for (let i=0;i<total;i++) localStorage.setItem(keyEx(s,diaKey,i), '1');
+            localStorage.setItem(keyDia(s,diaKey), '1');
+            atualizarDiaSemanaEstado(s,diaKey,card,weekCard);
+            calcProgressoGeral();
+          });
+          conteudo.appendChild(btnDia);
+
+          card.appendChild(conteudo);
+
+          // Toggle abrir
+          btnExpand.addEventListener('click', ()=>{
+            const isHidden = conteudo.classList.contains('hidden');
+            conteudo.classList.toggle('hidden');
+            btnExpand.textContent = isHidden ? 'Fechar' : 'Abrir';
+          });
+
+          grid.appendChild(card);
+        }
+
+        weekCard.appendChild(grid);
+        semanasEl.appendChild(weekCard);
+      }
+      calcProgressoGeral();
+    }
+
+    function diaConcluido(semana,dia){
+      const k = keyDia(semana,dia);
+      if (localStorage.getItem(k) === '1') return true;
+      // Se todos os exercícios marcados, marca como concluído
+      const plano = planoDaSemana(semana);
+      const total = plano[dia].ex.length + (plano[dia].cardio?.length||0);
+      for (let i=0;i<total;i++) if (localStorage.getItem(keyEx(semana,dia,i)) !== '1') return false;
+      return total>0; 
+    }
+    function semanaConcluida(semana){
+      return ['seg','ter','qua','qui','sex','sab'].every(d=>diaConcluido(semana,d));
+    }
+
+    function atualizarDiaSemanaEstado(semana,dia,card,weekCard){
+      if (diaConcluido(semana,dia)) {
+        card.classList.add('day-complete');
+        localStorage.setItem(keyDia(semana,dia), '1');
+      }
+      if (semanaConcluida(semana)) weekCard.classList.add('week-complete');
+      if (todasSemanasConcluidas()) document.getElementById('mensagemFinal').classList.remove('hidden');
+    }
+
+    function todasSemanasConcluidas(){
+      for (let s=1;s<=13;s++) if (!semanaConcluida(s)) return false; return true;
+    }
+
+    function autoAvancar(checkbox, conteudo){
+      if (!checkbox.checked) return;
+      // vai para o próximo item
+      const inputs = [...conteudo.querySelectorAll('input[type="checkbox"]')];
+      const idx = inputs.indexOf(checkbox);
+      if (idx >= 0 && idx < inputs.length-1) inputs[idx+1].focus();
+    }
+
+    // Botões globais
+    document.getElementById('expandirTudo').addEventListener('click', ()=>{
+      document.querySelectorAll('#semanas > div button').forEach(b=>{ if (b.textContent==='Abrir') b.click(); });
+    });
+    document.getElementById('recolherTudo').addEventListener('click', ()=>{
+      document.querySelectorAll('#semanas > div button').forEach(b=>{ if (b.textContent==='Fechar') b.click(); });
+    });
+    document.getElementById('voltarTopo').addEventListener('click', ()=> window.scrollTo({top:0, behavior:'smooth'}));
+    document.getElementById('voltarHoje').addEventListener('click', ()=>{ gotoSemana.value = semanaAtual; document.getElementById(`wk${semanaAtual}`)?.scrollIntoView({behavior:'smooth'}); });
+    document.getElementById('resetarProgresso').addEventListener('click', ()=>{
+      if (!confirm('Tem certeza que deseja zerar TODO o progresso?')) return;
+      Object.keys(localStorage).filter(k=>k.startsWith('rf_')).forEach(k=>localStorage.removeItem(k));
+      render();
+    });
+
+    // Render inicial
+    render();
+  </script>
+</body>
+</html>
